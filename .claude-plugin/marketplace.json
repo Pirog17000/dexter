@@ -1,0 +1,13 @@
+{
+  "name": "dexter",
+  "owner": {
+    "name": "Steelman Labs"
+  },
+  "plugins": [
+    {
+      "name": "dexter",
+      "source": "./plugin",
+      "description": "VLA sessions that click, type and scroll on your own screen with Dexter-1"
+    }
+  ]
+}

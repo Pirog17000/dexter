@@ -1,0 +1,11 @@
+{
+  "name": "dexter",
+  "version": "0.1.0",
+  "description": "VLA sessions that click, type and scroll on your own screen with Dexter-1",
+  "license": "Apache-2.0",
+  "private": true,
+  "keywords": ["pi-package"],
+  "pi": {
+    "skills": ["./plugin/skills"]
+  }
+}

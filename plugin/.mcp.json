@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "dexter": {
+      "command": "sh",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/run-dexter-mcp.sh",
+        "${CLAUDE_PLUGIN_DATA}",
+        "${CLAUDE_PLUGIN_ROOT}"
+      ]
+    }
+  }
+}

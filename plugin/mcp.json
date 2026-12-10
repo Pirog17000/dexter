@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "dexter": {
+      "type": "stdio",
+      "command": "./bin/run-dexter-mcp-in-data-folder.sh",
+      "cwd": "${PLUGIN_DATA}"
+    }
+  }
+}

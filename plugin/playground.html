@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dexter-1 playground</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: auto; }
+body {
+  margin: 0;
+  background: #eef1f6;
+  color: #1c2333;
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.page { max-width: 1280px; margin: 0 auto; padding: 14px 20px 20px; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(76, 70, 229, .3); }
+.logo .i { width: 20px; height: 20px; }
+.top h1 { margin: 0; font-size: 21px; letter-spacing: -.01em; }
+.prompts { margin-left: auto; position: relative; }
+.prompts summary { list-style: none; cursor: pointer; padding: 7px 14px; border-radius: 10px; background: #1c2333; color: #fff; font-weight: 600; font-size: 14px; }
+.prompts summary::-webkit-details-marker { display: none; }
+.prompts[open] summary { background: #3a4357; }
+.prompts-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 760px; max-height: calc(100vh - 80px); overflow-y: auto; background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 16px 40px rgba(20, 30, 60, .25), 0 0 0 1px rgba(20, 30, 60, .06); z-index: 40; }
+.prompts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 24px; }
+.prompts li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.prompts ol { margin: 4px 0 0; padding-left: 20px; color: var(--accent); font-weight: 600; font-size: 13px; }
+
+.sheet { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border-radius: 16px; box-shadow: 0 1px 2px rgba(20, 30, 60, .06), 0 6px 20px rgba(20, 30, 60, .06); }
+.stack { display: flex; flex-direction: column; }
+.stack + .stack { border-left: 1px solid #e6e9f0; }
+.sec { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+.sec + .sec { border-top: 1px solid #e6e9f0; }
+.sec h2 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.num { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; color: #fff; background: var(--accent); flex: none; }
+
+.btn { border: 0; border-radius: 9px; padding: 7px 13px; font-weight: 600; color: #fff; background: var(--c); box-shadow: 0 1px 0 rgba(0, 0, 0, .08); transition: transform .08s, box-shadow .15s; }
+.btn:hover { filter: brightness(1.07); }
+.btn[aria-pressed="true"] { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); transform: translateY(1px); }
+.btn.blue { --c: #2563eb; }
+.btn.green { --c: #16a34a; }
+.btn.red { --c: #dc2626; }
+.btn.ghost { --c: transparent; color: #475069; border: 1.5px solid #c5ccda; }
+.btn.ghost[aria-pressed="true"] { background: #e7ebf3; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row + .row { margin-top: 10px; }
+.round { width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--soft); color: var(--c); transition: background .15s; }
+.round[aria-pressed="true"] { background: var(--c); color: #fff; }
+.round[aria-pressed="true"] .i { fill: currentColor; }
+.round.pink { --c: #db2777; --soft: #fce7f3; }
+.round.amber { --c: #d97706; --soft: #fef3c7; }
+.round.violet { --c: #7c3aed; --soft: #ede9fe; }
+.round.slate { --c: #475569; --soft: #e2e8f0; }
+
+.stage { height: 150px; container-type: size; border-radius: 12px; background: repeating-linear-gradient(45deg, #f6f7fb 0 12px, #f0f2f8 12px 24px); position: relative; overflow: hidden; }
+.toast { position: absolute; left: 10px; top: 10px; width: 196px; display: flex; gap: 8px; align-items: center; background: #fff; border-radius: 12px; padding: 8px 8px 8px 10px; box-shadow: 0 10px 28px rgba(20, 30, 60, .22); animation: wander 30s ease-in-out infinite; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; background: var(--c, #0d9488); flex: none; }
+.toast-text { flex: 1; font-size: 12px; line-height: 1.25; }
+.toast-text strong { display: block; font-size: 12.5px; }
+.toast-text span { color: #5b6478; }
+.toast-actions { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.small { border: 0; border-radius: 7px; padding: 4px 10px; font-size: 12.5px; font-weight: 600; background: #0d9488; color: #fff; }
+.x { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #3a4357; background: #e6e9f0; cursor: pointer; }
+.x:hover { background: #d5dae5; }
+.x .i { width: 18px; height: 18px; }
+.again { display: none; position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; padding: 9px 16px; border-radius: 10px; background: #0d9488; color: #fff; font-weight: 600; cursor: pointer; }
+#toast-closed:checked ~ .toast { display: none; }
+#toast-closed:checked ~ .again { display: block; }
+@keyframes wander {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(calc(100cqw - 100% - 20px), 0); }
+  50% { transform: translate(calc(100cqw - 100% - 20px), calc(100cqh - 100% - 20px)); }
+  75% { transform: translate(0, calc(100cqh - 100% - 20px)); }
+  100% { transform: translate(0, 0); }
+}
+
+[data-drag] { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.dragging { cursor: grabbing; pointer-events: none; z-index: 50; position: relative; filter: drop-shadow(0 10px 14px rgba(20, 30, 60, .28)); }
+body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+
+.board { user-select: none; -webkit-user-select: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.col { background: #f3f5f9; border-radius: 10px; padding: 8px; min-height: 176px; transition: background .15s, box-shadow .15s; }
+.col.over { background: #e6efff; box-shadow: inset 0 0 0 2px #93b4f5; }
+.col h3 { margin: 0 0 6px; font-size: 13.5px; color: #475069; display: flex; justify-content: space-between; }
+.count { background: #dde2ec; color: #475069; border-radius: 999px; padding: 0 8px; font-size: 12px; letter-spacing: 0; }
+.col-cards { display: flex; flex-direction: column; gap: 6px; }
+.task { background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 13px; font-weight: 500; box-shadow: 0 1px 3px rgba(20, 30, 60, .12); display: flex; flex-direction: column; gap: 3px; }
+.tag { align-self: flex-start; font-size: 10.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; color: var(--c); background: var(--soft); }
+.tag.home { --c: #15803d; --soft: #dcfce7; }
+.tag.money { --c: #1d4ed8; --soft: #dbeafe; }
+.tag.travel { --c: #7e22ce; --soft: #f3e8ff; }
+.tag.fix { --c: #c2410c; --soft: #ffedd5; }
+
+.menubar { display: flex; gap: 4px; background: #f3f5f9; border-radius: 10px; padding: 4px; }
+.menu { position: relative; }
+.menu-top { border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; font-weight: 500; }
+.menu-top:hover, .menu.open > .menu-top { background: #dfe5f0; }
+.menu-list { display: none; position: absolute; left: 0; top: calc(100% + 4px); min-width: 170px; margin: 0; padding: 5px; list-style: none; background: #fff; border-radius: 10px; box-shadow: 0 12px 30px rgba(20, 30, 60, .22), 0 0 0 1px rgba(20, 30, 60, .06); z-index: 20; }
+.menu.open > .menu-list { display: block; }
+.menu-list button { width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 10px; border-radius: 7px; display: flex; justify-content: space-between; align-items: center; }
+.menu-list button:hover, .has-sub.open > button { background: #2563eb; color: #fff; }
+.has-sub { position: relative; }
+.has-sub > .menu-list { left: 100%; top: -5px; margin-left: 2px; }
+.has-sub:hover > .menu-list, .has-sub.open > .menu-list { display: block; }
+.sep { height: 1px; background: #e6e9f0; margin: 4px 6px; }
+.menu-note { margin: 8px 0 0; font-size: 13px; color: #5b6478; }
+.menu-note strong { color: #1c2333; }
+
+.files { display: flex; gap: 8px; }
+.file { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 10px; background: #f3f5f9; font-size: 12.5px; font-weight: 500; user-select: none; -webkit-user-select: none; cursor: default; }
+.file.selected { background: #cffafe; box-shadow: inset 0 0 0 2px #0891b2; }
+.file-icon { width: 28px; height: 28px; stroke-width: 1.6; }
+.context-menu { display: none; position: fixed; min-width: 160px; margin: 0; padding: 5px; list-style: none; background: #fff; border-radius: 10px; box-shadow: 0 12px 30px rgba(20, 30, 60, .22), 0 0 0 1px rgba(20, 30, 60, .06); z-index: 30; }
+.context-menu.open { display: block; }
+.context-menu button { width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 10px; border-radius: 7px; }
+.context-menu button:hover { background: #0891b2; color: #fff; }
+.context-menu .danger { color: #dc2626; }
+.scroll-box { height: 196px; overflow-y: auto; border: 1px solid #e3e7ef; border-radius: 12px; padding: 4px; }
+.contacts { list-style: none; margin: 0; padding: 0; }
+.contact { width: 100%; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 8px; text-align: left; }
+.contact:hover { background: #f3f5f9; }
+.contact.picked { background: #fef3c7; box-shadow: inset 3px 0 0 #d97706; }
+.contact .avatar { width: 28px; height: 28px; font-size: 12px; }
+.contacts li:nth-child(5n+1) .avatar { --c: #2563eb; }
+.contacts li:nth-child(5n+2) .avatar { --c: #db2777; }
+.contacts li:nth-child(5n+3) .avatar { --c: #16a34a; }
+.contacts li:nth-child(5n+4) .avatar { --c: #d97706; }
+.contacts li:nth-child(5n+5) .avatar { --c: #7c3aed; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field + .field { margin-top: 10px; }
+.label { font-size: 13px; font-weight: 600; color: #475069; display: flex; justify-content: space-between; }
+input[type="range"] { width: 100%; margin: 0; accent-color: #7c3aed; }
+.ticks { display: flex; justify-content: space-between; padding: 0 var(--thumb-half, 8px); margin-top: 2px; }
+.ticks span { width: 0; display: flex; flex-direction: column; align-items: center; font-size: 11.5px; font-weight: 600; color: #5b6478; font-variant-numeric: tabular-nums; }
+.ticks span::before { content: ""; width: 2px; height: 7px; border-radius: 1px; background: #a8b0c2; margin-bottom: 2px; }
+output { font-variant-numeric: tabular-nums; color: #7c3aed; font-weight: 700; }
+.switch { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 500; }
+.track { width: 46px; height: 26px; border-radius: 999px; background: #c5ccda; position: relative; transition: background .2s; }
+.track::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+#wifi:checked + .track { background: #16a34a; }
+#wifi:checked + .track::after { transform: translateX(20px); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.checks input { width: 17px; height: 17px; accent-color: #2563eb; margin: 0; }
+.segments { display: inline-flex; background: #f3f5f9; border-radius: 10px; padding: 3px; gap: 3px; align-self: flex-start; }
+.segments label { padding: 3px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; color: #5b6478; }
+#size-s:checked ~ .segments [for="size-s"], #size-m:checked ~ .segments [for="size-m"], #size-l:checked ~ .segments [for="size-l"] { background: #fff; color: #1c2333; box-shadow: 0 1px 3px rgba(20, 30, 60, .15); }
+
+.search { display: flex; gap: 8px; }
+.search-input { flex: 1; display: flex; align-items: center; gap: 8px; border: 1.5px solid #c5ccda; border-radius: 10px; padding: 0 10px; background: #fff; color: #8f9ab3; }
+.search-input:focus-within { border-color: #ea580c; box-shadow: 0 0 0 3px #ffedd5; }
+.search-input input { border: 0; outline: 0; padding: 7px 0; width: 100%; background: transparent; color: #1c2333; }
+.btn.orange { --c: #ea580c; display: flex; align-items: center; gap: 6px; }
+.result { margin: 8px 0 0; font-size: 13px; color: #5b6478; }
+.result strong { color: #1c2333; }
+select { border: 1.5px solid #c5ccda; border-radius: 10px; padding: 8px 10px; background: #fff; }
+
+.tab-labels { display: flex; gap: 4px; border-bottom: 2px solid #e6e9f0; }
+.tab-labels label { padding: 5px 10px; cursor: pointer; font-weight: 600; color: #5b6478; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.panel { display: none; padding: 8px 2px 2px; font-size: 13px; color: #3a4357; min-height: 54px; }
+#tab-overview:checked ~ .tab-labels [for="tab-overview"], #tab-specs:checked ~ .tab-labels [for="tab-specs"], #tab-reviews:checked ~ .tab-labels [for="tab-reviews"] { color: #0d9488; border-bottom-color: #0d9488; }
+#tab-overview:checked ~ .p-overview, #tab-specs:checked ~ .p-specs, #tab-reviews:checked ~ .p-reviews { display: block; }
+.panel p { margin: 0; }
+.stars { color: #d97706; letter-spacing: 2px; }
+.faq details { border: 1px solid #e3e7ef; border-radius: 9px; padding: 0 10px; }
+.faq details + details { margin-top: 5px; }
+.faq details[open] { background: #f6fbfa; border-color: #b9e3dc; }
+.faq summary { cursor: pointer; padding: 5px 0; font-weight: 500; font-size: 13.5px; }
+.faq details p { margin: 0 0 7px; font-size: 13px; color: #3a4357; }
+.faq { margin-top: 8px; }
+
+.toolbar { display: grid; grid-template-columns: repeat(6, 28px); gap: 4px; padding: 6px; background: #f3f5f9; border-radius: 12px; justify-content: space-between; }
+.tool { width: 28px; height: 28px; border: 0; border-radius: 6px; padding: 0; display: grid; place-items: center; background: transparent; color: #3a4357; }
+.tool .i { width: 16px; height: 16px; }
+.tool:hover { background: #dfe5f0; }
+.tool[aria-pressed="true"] { background: #4f46e5; color: #fff; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.8-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.8z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14 5l-4 14"/></symbol>
+  <symbol id="i-underline" viewBox="0 0 24 24"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></symbol>
+  <symbol id="i-strike" viewBox="0 0 24 24"><path d="M4 12h16M16 6.5C15 5 13.6 4.5 12 4.5c-2.5 0-4 1.3-4 3.2 0 1.3.8 2.2 2.2 2.8M8 17.5c1 1.5 2.4 2 4 2 2.5 0 4-1.3 4-3.2"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol>
+  <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="top">
+    <div class="logo"><svg class="i"><use href="#i-cursor"/></svg></div>
+    <h1>Dexter-1 playground</h1>
+    <details class="prompts">
+      <summary>Prompts to try</summary>
+      <div class="prompts-panel">
+        <ul>
+          <li style="--accent:#2563eb"><span class="num">1</span><div><strong>Buttons</strong><ol><li>Click the "Save" button</li><li>Click the star button</li></ol></div></li>
+          <li style="--accent:#0d9488"><span class="num">2</span><div><strong>Moving popup</strong><ol><li>Click the X in the "New message from Mira" popup</li></ol></div></li>
+          <li style="--accent:#4f46e5"><span class="num">3</span><div><strong>Nested menu</strong><ol><li>Click "File" in the "Nested menu" section</li><li>Click "Export" in the menu</li><li>Click "PNG" in the menu</li></ol></div></li>
+          <li style="--accent:#16a34a"><span class="num">4</span><div><strong>Two columns</strong><ol><li>Drag the "Buy milk" card to the "Done" column</li></ol></div></li>
+          <li style="--accent:#0891b2"><span class="num">5</span><div><strong>Right-click menu</strong><ol><li>Right-click the "Report.pdf" file</li><li>Click "Rename" in the menu</li></ol></div></li>
+          <li style="--accent:#475569"><span class="num">6</span><div><strong>Icon toolbar</strong><ol><li>Click the italic button in the "Icon toolbar" section</li><li>Click the link button in the "Icon toolbar" section</li></ol></div></li>
+          <li style="--accent:#db2777"><span class="num">7</span><div><strong>Scroll list</strong><ol><li>Scroll down the "Scroll list" until "Carlos Diaz" is visible</li><li>Click "Carlos Diaz"</li></ol></div></li>
+          <li style="--accent:#ea580c"><span class="num">8</span><div><strong>Text field and select</strong><ol><li>Click the "Search recipes" field</li><li>Type rustic bread</li><li>Click the "Search" button</li><li>Click the "Sort by" dropdown</li><li>Click "Rating" in the list</li></ol></div></li>
+          <li style="--accent:#7c3aed"><span class="num">9</span><div><strong>Slider and toggles</strong><ol><li>Drag the "Volume" slider to the "80" mark</li><li>Click the "Wi-Fi" toggle</li></ol></div></li>
+          <li style="--accent:#0d9488"><span class="num">10</span><div><strong>Tabs and accordion</strong><ol><li>Click the "Reviews" tab</li><li>Click "How long is the warranty?"</li></ol></div></li>
+        </ul>
+      </div>
+    </details>
+  </header>
+
+  <main class="sheet">
+    <div class="stack">
+      <section class="sec" style="--accent:#2563eb">
+        <h2><span class="num">1</span>Buttons</h2>
+        <div class="sec-body">
+          <div class="row">
+            <button class="btn blue" aria-pressed="false">Save</button>
+            <button class="btn green" aria-pressed="false">Share</button>
+            <button class="btn ghost" aria-pressed="false">Archive</button>
+            <button class="btn red" aria-pressed="false">Delete</button>
+          </div>
+          <div class="row">
+            <button class="round pink" aria-label="Like" title="Like" aria-pressed="false"><svg class="i"><use href="#i-heart"/></svg></button>
+            <button class="round amber" aria-label="Favorite" title="Favorite" aria-pressed="false"><svg class="i"><use href="#i-star"/></svg></button>
+            <button class="round violet" aria-label="Notifications" title="Notifications" aria-pressed="false"><svg class="i"><use href="#i-bell"/></svg></button>
+            <button class="round slate" aria-label="Trash" title="Trash" aria-pressed="false"><svg class="i"><use href="#i-trash"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <section class="sec" style="--accent:#0d9488">
+        <h2><span class="num">2</span>Moving popup</h2>
+        <div class="sec-body"><div class="stage">
+          <input type="checkbox" id="toast-closed" class="vh">
+          <div class="toast" role="status">
+            <div class="avatar">M</div>
+            <div class="toast-text"><strong>New message from Mira</strong><span>Are we still on for lunch?</span></div>
+            <div class="toast-actions">
+              <label for="toast-closed" class="x" aria-label="Close" title="Close"><svg class="i"><use href="#i-x"/></svg></label>
+              <button class="small">Open</button>
+            </div>
+          </div>
+          <label for="toast-closed" class="again">Show it again</label>
+        </div></div>
+      </section>
+      <section class="sec" style="--accent:#4f46e5">
+        <h2><span class="num">3</span>Nested menu</h2>
+        <div class="sec-body">
+          <nav class="menubar">
+            <div class="menu">
+              <button class="menu-top">File</button>
+              <ul class="menu-list">
+                <li><button data-choice="File, New">New</button></li>
+                <li><button data-choice="File, Open">Open</button></li>
+                <li class="has-sub"><button>Export <svg class="i"><use href="#i-chevron"/></svg></button>
+                  <ul class="menu-list">
+                    <li><button data-choice="File, Export, PDF">PDF</button></li>
+                    <li><button data-choice="File, Export, PNG">PNG</button></li>
+                    <li><button data-choice="File, Export, SVG">SVG</button></li>
+                  </ul>
+                </li>
+                <li class="sep"></li>
+                <li><button data-choice="File, Print">Print</button></li>
+              </ul>
+            </div>
+            <div class="menu">
+              <button class="menu-top">Edit</button>
+              <ul class="menu-list">
+                <li><button data-choice="Edit, Undo">Undo</button></li>
+                <li><button data-choice="Edit, Redo">Redo</button></li>
+                <li class="sep"></li>
+                <li><button data-choice="Edit, Copy">Copy</button></li>
+                <li><button data-choice="Edit, Paste">Paste</button></li>
+              </ul>
+            </div>
+            <div class="menu">
+              <button class="menu-top">View</button>
+              <ul class="menu-list">
+                <li><button data-choice="View, Zoom in">Zoom in</button></li>
+                <li><button data-choice="View, Zoom out">Zoom out</button></li>
+                <li class="has-sub"><button>Appearance <svg class="i"><use href="#i-chevron"/></svg></button>
+                  <ul class="menu-list">
+                    <li><button data-choice="View, Appearance, Light">Light</button></li>
+                    <li><button data-choice="View, Appearance, Dark">Dark</button></li>
+                    <li><button data-choice="View, Appearance, System">System</button></li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </nav>
+          <p class="menu-note">Last choice: <strong id="menu-choice">none</strong></p>
+        </div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="sec" style="--accent:#16a34a">
+        <h2><span class="num">4</span>Two columns</h2>
+        <div class="sec-body board">
+          <div class="col" data-zone="To do" data-accept="task">
+            <h3>To do <span class="count">3</span></h3>
+            <div class="col-cards">
+              <div class="task" data-drag="task" data-name="Buy milk"><span class="tag home">Home</span>Buy milk</div>
+              <div class="task" data-drag="task" data-name="Call the bank"><span class="tag money">Money</span>Call the bank</div>
+              <div class="task" data-drag="task" data-name="Book flights"><span class="tag travel">Travel</span>Book flights</div>
+            </div>
+          </div>
+          <div class="col" data-zone="Done" data-accept="task">
+            <h3>Done <span class="count">1</span></h3>
+            <div class="col-cards">
+              <div class="task" data-drag="task" data-name="Fix the bike"><span class="tag fix">Repairs</span>Fix the bike</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="sec" style="--accent:#0891b2">
+        <h2><span class="num">5</span>Right-click menu</h2>
+        <div class="sec-body">
+          <div class="files">
+            <div class="file" data-file="Report.pdf"><svg class="i file-icon" style="color:#dc2626"><use href="#i-file"/></svg><span>Report.pdf</span></div>
+            <div class="file" data-file="Photos"><svg class="i file-icon" style="color:#2563eb"><use href="#i-folder"/></svg><span>Photos</span></div>
+            <div class="file" data-file="Budget.xlsx"><svg class="i file-icon" style="color:#16a34a"><use href="#i-file"/></svg><span>Budget.xlsx</span></div>
+          </div>
+          <p class="menu-note">Last action: <strong id="file-action">none</strong></p>
+          <ul class="context-menu" id="context-menu">
+            <li><button data-file-action="Open">Open</button></li>
+            <li><button data-file-action="Rename">Rename</button></li>
+            <li><button data-file-action="Duplicate">Duplicate</button></li>
+            <li class="sep"></li>
+            <li><button data-file-action="Delete" class="danger">Delete</button></li>
+          </ul>
+        </div>
+      </section>
+      <section class="sec" style="--accent:#475569">
+        <h2><span class="num">6</span>Icon toolbar</h2>
+        <div class="sec-body">
+          <div class="toolbar">
+            <button class="tool" aria-label="Bold" title="Bold" aria-pressed="false"><svg class="i"><use href="#i-bold"/></svg></button>
+            <button class="tool" aria-label="Italic" title="Italic" aria-pressed="false"><svg class="i"><use href="#i-italic"/></svg></button>
+            <button class="tool" aria-label="Underline" title="Underline" aria-pressed="false"><svg class="i"><use href="#i-underline"/></svg></button>
+            <button class="tool" aria-label="Strikethrough" title="Strikethrough" aria-pressed="false"><svg class="i"><use href="#i-strike"/></svg></button>
+            <button class="tool" aria-label="Align left" title="Align left" aria-pressed="false"><svg class="i"><use href="#i-align-left"/></svg></button>
+            <button class="tool" aria-label="Align center" title="Align center" aria-pressed="false"><svg class="i"><use href="#i-align-center"/></svg></button>
+            <button class="tool" aria-label="Align right" title="Align right" aria-pressed="false"><svg class="i"><use href="#i-align-right"/></svg></button>
+            <button class="tool" aria-label="List" title="List" aria-pressed="false"><svg class="i"><use href="#i-list"/></svg></button>
+            <button class="tool" aria-label="Link" title="Link" aria-pressed="false"><svg class="i"><use href="#i-link"/></svg></button>
+            <button class="tool" aria-label="Image" title="Image" aria-pressed="false"><svg class="i"><use href="#i-image"/></svg></button>
+            <button class="tool" aria-label="Code" title="Code" aria-pressed="false"><svg class="i"><use href="#i-code"/></svg></button>
+            <button class="tool" aria-label="Undo" title="Undo" aria-pressed="false"><svg class="i"><use href="#i-undo"/></svg></button>
+            <button class="tool" aria-label="Redo" title="Redo" aria-pressed="false"><svg class="i"><use href="#i-redo"/></svg></button>
+            <button class="tool" aria-label="Search" title="Search" aria-pressed="false"><svg class="i"><use href="#i-search"/></svg></button>
+            <button class="tool" aria-label="Zoom in" title="Zoom in" aria-pressed="false"><svg class="i"><use href="#i-plus"/></svg></button>
+            <button class="tool" aria-label="Zoom out" title="Zoom out" aria-pressed="false"><svg class="i"><use href="#i-minus"/></svg></button>
+            <button class="tool" aria-label="Copy" title="Copy" aria-pressed="false"><svg class="i"><use href="#i-copy"/></svg></button>
+            <button class="tool" aria-label="Cut" title="Cut" aria-pressed="false"><svg class="i"><use href="#i-cut"/></svg></button>
+            <button class="tool" aria-label="Download" title="Download" aria-pressed="false"><svg class="i"><use href="#i-download"/></svg></button>
+            <button class="tool" aria-label="Upload" title="Upload" aria-pressed="false"><svg class="i"><use href="#i-upload"/></svg></button>
+            <button class="tool" aria-label="Lock" title="Lock" aria-pressed="false"><svg class="i"><use href="#i-lock"/></svg></button>
+            <button class="tool" aria-label="Light mode" title="Light mode" aria-pressed="false"><svg class="i"><use href="#i-sun"/></svg></button>
+            <button class="tool" aria-label="Dark mode" title="Dark mode" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg></button>
+            <button class="tool" aria-label="Mail" title="Mail" aria-pressed="false"><svg class="i"><use href="#i-mail"/></svg></button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="sec" style="--accent:#db2777">
+        <h2><span class="num">7</span>Scroll list</h2>
+        <div class="sec-body"><div class="scroll-box">
+          <ul class="contacts">
+            <li><button class="contact"><span class="avatar">AB</span>Aaron Blake</button></li>
+            <li><button class="contact"><span class="avatar">AC</span>Abby Chen</button></li>
+            <li><button class="contact"><span class="avatar">AF</span>Adam Fox</button></li>
+            <li><button class="contact"><span class="avatar">AM</span>Alice Moreno</button></li>
+            <li><button class="contact"><span class="avatar">AH</span>Amir Haddad</button></li>
+            <li><button class="contact"><span class="avatar">AP</span>Anna Petrova</button></li>
+            <li><button class="contact"><span class="avatar">AJ</span>Ava Johnson</button></li>
+            <li><button class="contact"><span class="avatar">BC</span>Ben Carter</button></li>
+            <li><button class="contact"><span class="avatar">BR</span>Bianca Rossi</button></li>
+            <li><button class="contact"><span class="avatar">BS</span>Bruno Silva</button></li>
+            <li><button class="contact"><span class="avatar">CW</span>Caleb Wright</button></li>
+            <li><button class="contact"><span class="avatar">CD</span>Carlos Diaz</button></li>
+            <li><button class="contact"><span class="avatar">CM</span>Chloe Martin</button></li>
+            <li><button class="contact"><span class="avatar">DF</span>Dana Fischer</button></li>
+            <li><button class="contact"><span class="avatar">DK</span>Daniel Kim</button></li>
+            <li><button class="contact"><span class="avatar">EN</span>Elena Novak</button></li>
+          </ul>
+        </div></div>
+      </section>
+      <section class="sec" style="--accent:#ea580c">
+        <h2><span class="num">8</span>Text field and select</h2>
+        <div class="sec-body">
+          <form class="search" id="search-form">
+            <label class="search-input"><svg class="i"><use href="#i-search"/></svg><input type="search" id="search-text" placeholder="Search recipes" autocomplete="off"></label>
+            <button class="btn orange" type="submit">Search</button>
+          </form>
+          <p class="result" id="search-result">No search yet.</p>
+          <div class="field" style="margin-top:14px">
+            <label class="label" for="sort">Sort by</label>
+            <select id="sort">
+              <option>Newest</option>
+              <option>Price: low to high</option>
+              <option>Price: high to low</option>
+              <option>Rating</option>
+            </select>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="sec" style="--accent:#7c3aed">
+        <h2><span class="num">9</span>Slider and toggles</h2>
+        <div class="sec-body">
+          <div class="field">
+            <label class="label" for="volume">Volume <output id="volume-value" for="volume">20</output></label>
+            <input type="range" id="volume" min="0" max="100" step="20" value="20">
+            <div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+          </div>
+          <div class="field">
+            <label class="switch">Wi-Fi<input type="checkbox" id="wifi" class="vh" checked><span class="track"></span></label>
+          </div>
+          <div class="field checks">
+            <label><input type="checkbox">Email alerts</label>
+            <label><input type="checkbox" checked>Auto update</label>
+            <label><input type="checkbox">Beta features</label>
+          </div>
+          <div class="field">
+            <span class="label">Size</span>
+            <input type="radio" name="size" id="size-s" value="S" class="vh">
+            <input type="radio" name="size" id="size-m" value="M" class="vh" checked>
+            <input type="radio" name="size" id="size-l" value="L" class="vh">
+            <div class="segments"><label for="size-s">S</label><label for="size-m">M</label><label for="size-l">L</label></div>
+          </div>
+        </div>
+      </section>
+      <section class="sec" style="--accent:#0d9488">
+        <h2><span class="num">10</span>Tabs and accordion</h2>
+        <div class="sec-body">
+          <div class="tabs">
+            <input type="radio" name="tab" id="tab-overview" value="Overview" class="vh" checked>
+            <input type="radio" name="tab" id="tab-specs" value="Specs" class="vh">
+            <input type="radio" name="tab" id="tab-reviews" value="Reviews" class="vh">
+            <div class="tab-labels"><label for="tab-overview">Overview</label><label for="tab-specs">Specs</label><label for="tab-reviews">Reviews</label></div>
+            <div class="panel p-overview"><p>The Trail 2 lamp is a small camping light that runs for 40 hours on one charge.</p></div>
+            <div class="panel p-specs"><p>Weight 180 g. Light 300 lumens. Charges over USB-C in 3 hours.</p></div>
+            <div class="panel p-reviews"><p><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9734;</span> 4.2 out of 5 from 318 reviews.</p></div>
+          </div>
+          <div class="faq">
+            <details><summary>Is it waterproof?</summary><p>Yes. It survives rain and a short drop into water.</p></details>
+            <details><summary>Can it charge a phone?</summary><p>No. It only charges itself.</p></details>
+            <details><summary>How long is the warranty?</summary><p>Two years from the day you buy it.</p></details>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const DRAG_START_PX = 4;
+
+function closeMenus() {
+  document.querySelectorAll(".menu.open, .has-sub.open").forEach(el => el.classList.remove("open"));
+}
+
+document.addEventListener("click", event => {
+  const top = event.target.closest(".menu-top");
+  if (top) {
+    const wasOpen = top.parentElement.classList.contains("open");
+    closeMenus();
+    if (!wasOpen) top.parentElement.classList.add("open");
+    return;
+  }
+  const subMenu = event.target.closest(".has-sub > button");
+  if (subMenu) {
+    subMenu.parentElement.classList.toggle("open");
+    return;
+  }
+  const choice = event.target.closest("[data-choice]");
+  if (choice) document.getElementById("menu-choice").textContent = choice.dataset.choice;
+  if (choice || !event.target.closest(".menu-list")) closeMenus();
+  const contact = event.target.closest(".contact");
+  if (contact) {
+    document.querySelectorAll(".contact.picked").forEach(el => el.classList.remove("picked"));
+    contact.classList.add("picked");
+  }
+  const toggle = event.target.closest("[aria-pressed]");
+  if (toggle) toggle.setAttribute("aria-pressed", String(toggle.getAttribute("aria-pressed") !== "true"));
+});
+
+document.addEventListener("mouseover", event => {
+  const top = event.target.closest(".menu-top");
+  const open = document.querySelector(".menu.open");
+  if (top && open && open !== top.parentElement) {
+    closeMenus();
+    top.parentElement.classList.add("open");
+  }
+});
+
+const volume = document.getElementById("volume");
+volume.addEventListener("input", () => { document.getElementById("volume-value").textContent = volume.value; });
+
+document.getElementById("search-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const text = document.getElementById("search-text").value.trim();
+  const result = document.getElementById("search-result");
+  if (text) {
+    result.innerHTML = "Showing results for <strong></strong>";
+    result.querySelector("strong").textContent = text;
+  } else {
+    result.textContent = "Type something first.";
+  }
+});
+
+const contextMenu = document.getElementById("context-menu");
+let contextFile = null;
+
+function closeContextMenu() {
+  contextMenu.classList.remove("open");
+}
+
+document.addEventListener("contextmenu", event => {
+  const file = event.target.closest(".file");
+  if (!file) return;
+  event.preventDefault();
+  document.querySelectorAll(".file.selected").forEach(el => el.classList.remove("selected"));
+  file.classList.add("selected");
+  contextFile = file.dataset.file;
+  contextMenu.style.left = `${event.clientX}px`;
+  contextMenu.style.top = `${event.clientY}px`;
+  contextMenu.classList.add("open");
+});
+
+document.addEventListener("click", event => {
+  const action = event.target.closest("[data-file-action]");
+  if (action) document.getElementById("file-action").textContent = `${action.dataset.fileAction} ${contextFile}`;
+  closeContextMenu();
+});
+
+document.addEventListener("scroll", closeContextMenu, true);
+
+let drag = null;
+
+function zoneAt(x, y) {
+  const hit = document.elementFromPoint(x, y);
+  return hit ? hit.closest("[data-zone]") : null;
+}
+
+function markZone(zone) {
+  document.querySelectorAll("[data-zone].over").forEach(el => el !== zone && el.classList.remove("over"));
+  if (zone) zone.classList.add("over");
+}
+
+function updateCounts() {
+  document.querySelectorAll(".col").forEach(col => {
+    col.querySelector(".count").textContent = col.querySelectorAll(".task").length;
+  });
+}
+
+function dropTask(task, zone, y) {
+  if (!zone || zone.dataset.accept !== "task") return;
+  const list = zone.querySelector(".col-cards");
+  const after = [...list.querySelectorAll(".task")].find(el => el !== task && el.getBoundingClientRect().top + el.offsetHeight / 2 > y);
+  list.insertBefore(task, after || null);
+  updateCounts();
+}
+
+function resetDrag(item) {
+  item.style.transform = "";
+  item.classList.remove("dragging");
+  document.body.classList.remove("is-dragging");
+  markZone(null);
+}
+
+document.addEventListener("pointerdown", event => {
+  const item = event.target.closest("[data-drag]");
+  if (!item || event.button !== 0) return;
+  event.preventDefault();
+  drag = { item, x: event.clientX, y: event.clientY, moved: false };
+});
+
+document.addEventListener("pointermove", event => {
+  if (!drag) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < DRAG_START_PX) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    drag.item.classList.add("dragging");
+    document.body.classList.add("is-dragging");
+  }
+  drag.item.style.transform = `translate(${dx}px, ${dy}px)`;
+  markZone(zoneAt(event.clientX, event.clientY));
+});
+
+document.addEventListener("pointerup", event => {
+  if (!drag) return;
+  const { item, moved } = drag;
+  drag = null;
+  const zone = zoneAt(event.clientX, event.clientY);
+  resetDrag(item);
+  if (!moved) return;
+  dropTask(item, zone, event.clientY);
+});
+
+document.addEventListener("pointercancel", () => {
+  if (!drag) return;
+  resetDrag(drag.item);
+  drag = null;
+});
+</script>
+</body>
+</html>

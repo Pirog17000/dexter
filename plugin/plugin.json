@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dexter",
+  "version": "0.1.0",
+  "description": "VLA sessions that click, type and scroll on your own screen with Dexter-1",
+  "author": { "name": "Steelman Labs" }
+}

@@ -1,0 +1,86 @@
+[project]
+name = "dexter-workspace"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "import-linter",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff==0.15.6",
+    "dexter-client",
+    "dexter-interfaces[mac]",
+    "dexter-mcp",
+]
+
+[tool.uv.sources]
+dexter-client = { workspace = true }
+dexter-interfaces = { workspace = true }
+dexter-mcp = { workspace = true }
+
+[tool.uv.workspace]
+members = ["interfaces", "client_mac", "mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["interfaces/tests", "client_mac/tests", "mcp/tests", "tests"]
+addopts = "--import-mode=importlib -m 'not integration'"
+pythonpath = ["client_mac/tests", "interfaces/tests"]
+markers = ["integration: installs the package into a fresh environment"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = ["tmp", "interfaces", "server/src/dexter_model"]
+
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = [
+    "E4", "E7", "E9", "F",
+    "I",
+    "B", "UP", "SIM", "RET", "C4",
+    "FBT",
+    "PLC0415",
+    "T201",
+    "S110", "S112", "BLE001", "TRY203",
+    "C901", "PLR0912",
+    "PLR2004",
+    "ARG001", "RUF100", "ERA001",
+    "PT",
+    "RUF012", "RUF009",
+]
+ignore = ["SIM105", "UP042", "C408", "PT006", "UP047", "FBT003", "RET504", "C420", "SIM117", "SIM102"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["SIM300", "PLR2004", "FBT", "ARG001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["vla_protocol", "vla_client", "dexter_client", "dexter_mcp", "dexter_server", "dexter_model"]
+
+[tool.importlinter]
+root_packages = ["vla_protocol", "vla_client", "dexter_client", "dexter_mcp"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The protocol imports no other package of this repo"
+type = "forbidden"
+source_modules = ["vla_protocol"]
+forbidden_modules = ["vla_client", "dexter_client", "dexter_mcp", "dexter_server", "dexter_model"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The light packages never import the server, the model code or a model library"
+type = "forbidden"
+source_modules = ["vla_protocol", "vla_client", "dexter_client", "dexter_mcp"]
+forbidden_modules = ["dexter_server", "dexter_model", "torch", "transformers", "lerobot", "peft"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The client never imports the MCP"
+type = "forbidden"
+source_modules = ["vla_client", "dexter_client"]
+forbidden_modules = ["dexter_mcp", "mcp"]
+allow_indirect_imports = true

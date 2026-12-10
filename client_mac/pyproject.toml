@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dexter-client"
+version = "0.1.0"
+description = "Drives Dexter-1 on this Mac: the batch, the session, the saved setup and the permission check"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "dexter-interfaces[mac]",
+    "pillow>=10",
+    "keyring>=25,<26",
+    "pydantic-settings>=2.2,<3",
+    "pyobjc-framework-Quartz>=12.0,<13; sys_platform == 'darwin'",
+    "pyobjc-framework-ApplicationServices>=12.0,<13; sys_platform == 'darwin'",
+]
+
+[tool.uv.sources]
+dexter-interfaces = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dexter_client"]
