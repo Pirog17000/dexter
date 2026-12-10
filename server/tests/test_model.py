@@ -8,8 +8,10 @@ from pathlib import Path
 import huggingface_hub.constants as hub
 import numpy as np
 import pytest
+import torch
 from PIL import Image
 from safetensors.torch import load_file
+from transformers import PreTrainedModel
 
 from dexter_model.episode import decode_jpeg_chw
 from dexter_server import runner as model_dir
@@ -218,6 +220,21 @@ def test_a_loadable_checkpoint_holds_the_weights_however_it_may_place_them(tiny_
         for name in set(PRETRAINED_FILES) - {"config.json"}:
             assert (root / PRETRAINED_DIR / name).read_bytes() == (tiny_model / PRETRAINED_DIR / name).read_bytes()
     assert not root.exists()
+
+
+def test_a_loaded_policy_holds_the_weights_of_the_checkpoint_and_no_other(tiny_model, tiny_runner):
+    saved = load_file(tiny_model / PRETRAINED_DIR / WEIGHTS_FILE)
+    loaded = tiny_runner.backend.policy.state_dict()
+    assert loaded.keys() == saved.keys()
+    differing = [name for name, tensor in saved.items() if not torch.equal(loaded[name], tensor.to(loaded[name]))]
+    assert differing == []
+
+
+def test_loading_draws_no_random_weights(tiny_model, monkeypatch):
+    drawn = []
+    monkeypatch.setattr(PreTrainedModel, "init_weights", lambda self: drawn.append(type(self).__name__))
+    ModelRunner.load(tiny_model, "cpu", TINY_CAPTURE_SIZES)
+    assert drawn == []
 
 
 MAC = pytest.mark.skipif(sys.platform != "darwin", reason="MLX runs on Apple Silicon")
