@@ -207,6 +207,19 @@ def test_a_loadable_checkpoint_does_not_change_the_model_dir(tiny_model):
     }
 
 
+@pytest.mark.parametrize("refused", [(), ("symlink_to",), ("symlink_to", "hardlink_to")])
+def test_a_loadable_checkpoint_holds_the_weights_however_it_may_place_them(tiny_model, monkeypatch, refused):
+    def refuse(self, target):
+        raise OSError(1314, "A required privilege is not held by the client")
+
+    for name in refused:
+        monkeypatch.setattr(Path, name, refuse)
+    with loadable_checkpoint(tiny_model) as root:
+        for name in set(PRETRAINED_FILES) - {"config.json"}:
+            assert (root / PRETRAINED_DIR / name).read_bytes() == (tiny_model / PRETRAINED_DIR / name).read_bytes()
+    assert not root.exists()
+
+
 MAC = pytest.mark.skipif(sys.platform != "darwin", reason="MLX runs on Apple Silicon")
 
 

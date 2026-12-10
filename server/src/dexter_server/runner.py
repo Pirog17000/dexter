@@ -1,5 +1,6 @@
 import asyncio
 import json
+import shutil
 import tempfile
 from collections.abc import Iterator
 from concurrent.futures import Executor, ThreadPoolExecutor
@@ -87,6 +88,21 @@ def download_model_dir() -> Path:
     return require_model_dir(Path(snapshot_download(repo_id=MODEL_REPO)))
 
 
+def place(target: Path, link: Path) -> None:
+    """Makes `link` stand for `target`.
+
+    Windows lets an account create symlinks only in Developer Mode or elevated, and
+    hard links only within one volume, so the last resort is a copy.
+    """
+    for make in (link.symlink_to, link.hardlink_to):
+        try:
+            make(target)
+        except OSError:
+            continue
+        return
+    shutil.copyfile(target, link)
+
+
 @contextmanager
 def loadable_checkpoint(model_dir: Path) -> Iterator[Path]:
     source = model_dir / PRETRAINED_DIR
@@ -98,7 +114,7 @@ def loadable_checkpoint(model_dir: Path) -> Iterator[Path]:
         pretrained.mkdir()
         for file in PRETRAINED_FILES:
             if file != CONFIG_FILE:
-                (pretrained / file).symlink_to((source / file).resolve())
+                place((source / file).resolve(), pretrained / file)
         (pretrained / CONFIG_FILE).write_text(json.dumps(config))
         yield Path(scratch)
 

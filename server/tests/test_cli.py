@@ -1,4 +1,5 @@
 import ast
+import signal
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,41 @@ def test_an_empty_key_is_refused(monkeypatch):
 
 
 
+class Loop:
+    def __init__(self, *, takes_signals: bool):
+        self.takes_signals, self.handlers, self.handed_over = takes_signals, {}, []
+
+    def add_signal_handler(self, number, callback):
+        if not self.takes_signals:
+            raise NotImplementedError
+        self.handlers[number] = callback
+
+    def call_soon_threadsafe(self, callback):
+        self.handed_over.append(callback)
+
+
+def stop():
+    raise AssertionError("the loop runs the stop, not the test")
+
+
+def test_a_loop_that_takes_signal_handlers_gets_the_stop_for_both_signals(monkeypatch):
+    monkeypatch.setattr(signal, "signal", lambda *_: pytest.fail("no plain handler is needed"))
+    loop = Loop(takes_signals=True)
+    cli.stop_on_signals(loop, stop)
+    assert loop.handlers == {signal.SIGTERM: stop, signal.SIGINT: stop}
+
+
+def test_on_a_loop_without_signal_handlers_a_signal_hands_the_stop_to_the_loop(monkeypatch):
+    plain = {}
+    monkeypatch.setattr(signal, "signal", plain.__setitem__)
+    loop = Loop(takes_signals=False)
+    cli.stop_on_signals(loop, stop)
+    assert set(plain) == {signal.SIGTERM, signal.SIGINT}
+    assert loop.handed_over == []
+    plain[signal.SIGINT](signal.SIGINT, None)
+    assert loop.handed_over == [stop]
+
+
 SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 CLIENT_SIDE = ("dexter_client", "dexter_mcp", "vla_client")
 
@@ -94,7 +130,7 @@ def test_only_the_mlx_runner_and_its_launcher_import_mlx(package):
     offenders = {
         name: roots
         for path in files
-        if (name := str(path.relative_to(SRC_DIR))) not in MLX_IMPORTERS
+        if (name := path.relative_to(SRC_DIR).as_posix()) not in MLX_IMPORTERS
         and (roots := sorted(imported_roots(path) & set(MLX_SIDE)))
     }
     assert offenders == {}

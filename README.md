@@ -82,6 +82,18 @@ Connect to `ws://<RUNPOD_PUBLIC_IP>:<RUNPOD_TCP_PORT_8765>/ws`.
 
 Important: make sure to expose a TCP port over the usual HTTP.
 
+### GPU on Windows
+
+The pytorch server also runs on Windows with an NVIDIA GPU. The torch wheel that `uv sync` takes from PyPI has no CUDA there, so replace it:
+```
+cd server
+uv sync
+uv pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128 --reinstall-package torch --reinstall-package torchvision
+uv run --no-sync dexter-server serve --host 127.0.0.1 --port 8765 --device cuda:0
+```
+
+The client and the MCP in this repository are for macOS only.
+
 ## Development
 
 ```

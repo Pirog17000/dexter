@@ -136,13 +136,21 @@ def read_key() -> str | None:
     return key
 
 
+def stop_on_signals(loop: asyncio.AbstractEventLoop, stop: Callable[[], None]) -> None:
+    for stop_signal in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(stop_signal, stop)
+        except NotImplementedError:
+            # The event loops of Windows have no add_signal_handler. A plain handler
+            # runs in the main thread between bytecodes, so it hands the stop over.
+            signal.signal(stop_signal, lambda *_: loop.call_soon_threadsafe(stop))
+
+
 async def serve_until_stopped(
     runner: Runner, key: str | None, host: str, port: int
 ) -> None:
     server = SessionServer(runner, key)
-    loop = asyncio.get_running_loop()
-    for stop_signal in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(stop_signal, server.stop)
+    stop_on_signals(asyncio.get_running_loop(), server.stop)
     keyed = "with a key" if key else "without a key"
     await server.run(
         host,
