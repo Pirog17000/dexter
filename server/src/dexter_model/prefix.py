@@ -36,6 +36,7 @@ from dexter_model.config import (
     TIMESTAMP_FORMAT,
     VLM_PREFIX,
 )
+from dexter_model.gated_delta import bind_chunk_gated_delta_rule
 from dexter_model.episode import (
     GridSpec,
     native_grid,
@@ -1063,6 +1064,7 @@ class Qwen3_5Backbone(nn.Module):
         self.vlm = AutoModelForImageTextToText.from_config(config)
         self.processor = load_processor(vlm_model_name)
         bind_linear_attn_mask_shim(self.language_model)
+        bind_chunk_gated_delta_rule(self.language_model)
         if hasattr(self.vlm.model, "mtp"):
             del self.vlm.model.mtp
         if supports_flash_attention():
